@@ -4,33 +4,49 @@ import { formatDate } from '../../lib/format';
 import type { Paginated, TicketComment } from '../../types';
 import { ticketsApi } from '../tickets/api';
 
+type PageRequest = { page: number; followLatest?: boolean };
 type CommentPage =
-  { page: number; data: Paginated<TicketComment> } | { page: number; error: string };
+  | { request: PageRequest; data: Paginated<TicketComment> }
+  | { request: PageRequest; error: string };
 type Visibility = TicketComment['visibility'];
 
 function useCommentPages(id: string) {
-  const [page, setPage] = useState(1);
-  const [reload, setReload] = useState(0);
+  const [request, setRequest] = useState<PageRequest>({ page: 1 });
   const [result, setResult] = useState<CommentPage>();
   useEffect(() => {
     let active = true;
-    void ticketsApi.listComments(id, page).then(
+    void ticketsApi.listComments(id, request.page).then(
       (data) => {
-        if (active) setResult({ page, data });
+        if (!active) return;
+        // After a save, use the server's fresh page count, not the old thread snapshot.
+        const lastPage = Math.max(1, data.pagination.pages);
+        const target = request.followLatest ? lastPage : Math.min(request.page, lastPage);
+        if (target !== request.page) {
+          setRequest({ page: target });
+          return;
+        }
+        setResult({ request, data });
       },
       () => {
-        if (active) setResult({ page, error: 'No pudimos cargar los comentarios.' });
+        if (active) setResult({ request, error: 'No pudimos cargar los comentarios.' });
       },
     );
     return () => {
       active = false;
     };
-  }, [id, page, reload]);
+  }, [id, request]);
 
-  const current = result?.page === page ? result : undefined;
+  const current = result?.request === request ? result : undefined;
   const data = current && 'data' in current ? current.data : undefined;
 
-  return { current, data, page, setPage, reloadPage: () => setReload((value) => value + 1) };
+  return {
+    current,
+    data,
+    page: request.page,
+    setPage: (page: number) => setRequest({ page }),
+    reloadPage: () => setRequest((previous) => ({ ...previous })),
+    reloadLatest: () => setRequest(({ page }) => ({ page, followLatest: true })),
+  };
 }
 
 export function TicketComments({
@@ -44,13 +60,6 @@ export function TicketComments({
 }) {
   const pages = useCommentPages(id);
 
-  function onSaved() {
-    if (pages.data) {
-      pages.setPage(Math.floor(pages.data.pagination.total / pages.data.pagination.limit) + 1);
-    }
-    pages.reloadPage();
-  }
-
   return (
     <section className="ticket-section" aria-label="Comentarios">
       <h3>Comentarios</h3>
@@ -58,7 +67,7 @@ export function TicketComments({
       {closed ? (
         <p>Reabre el ticket para agregar comentarios.</p>
       ) : (
-        <CommentForm id={id} canManage={canManage} onSaved={onSaved} />
+        <CommentForm id={id} canManage={canManage} onSaved={pages.reloadLatest} />
       )}
     </section>
   );
