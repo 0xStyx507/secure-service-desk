@@ -69,12 +69,23 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
+        with:
+          version: 11.8.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Install Chromium for the demo smoke
+        run: pnpm exec playwright install --with-deps --only-shell chromium
       - name: Create ephemeral CI environment
         shell: bash
         run: |
           set -euo pipefail
+          umask 077
           cp .env.example .env
-          private_key="$(openssl genrsa 2048 2>/dev/null)"
+          private_key="$(openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 2>/dev/null)"
           private_key_b64="$(printf '%s' "$private_key" | base64 -w0)"
           public_key_b64="$(printf '%s' "$private_key" | openssl rsa -pubout 2>/dev/null | base64 -w0)"
           mfa_key_b64="$(openssl rand -base64 32 | tr -d '\n')"
@@ -87,6 +98,18 @@ jobs:
             -e 's|^REDIS_URL=.*|REDIS_URL=redis://redis:6379|' \
             -e 's|^CORS_ORIGINS=.*|CORS_ORIGINS=http://localhost:3001|' \
             .env
+          admin_email=ci-demo-admin@example.com
+          admin_password="DemoCI$(openssl rand -hex 24)"
+          printf '::add-mask::%s\n' "$admin_password"
+          {
+            printf 'SSD_BROWSER_ADMIN_EMAIL=%s\n' "$admin_email"
+            printf 'SSD_BROWSER_ADMIN_PASSWORD=%s\n' "$admin_password"
+          } >> "$GITHUB_ENV"
+          sed -i \
+            -e 's|^ALLOW_ADMIN_BOOTSTRAP=.*|ALLOW_ADMIN_BOOTSTRAP=true|' \
+            -e "s|^BOOTSTRAP_ADMIN_EMAIL=.*|BOOTSTRAP_ADMIN_EMAIL=$admin_email|" \
+            -e "s|^BOOTSTRAP_ADMIN_PASSWORD=.*|BOOTSTRAP_ADMIN_PASSWORD=$admin_password|" \
+            .env
           mkdir -p artifacts/zap
       - name: Build and start disposable stack
         run: docker compose -f compose.yml up --build --detach --wait --wait-timeout 180
@@ -94,6 +117,8 @@ jobs:
         run: |
           curl --fail --silent --show-error http://127.0.0.1:3001/
           docker compose -f compose.yml exec -T api node -e "fetch('http://127.0.0.1:3000/api/health/live').then(r => process.exit(r.ok ? 0 : 1))"
+      - name: Run ticket workflow in Chromium
+        run: pnpm test:browser
       - name: Run ZAP baseline against frontend proxy
         continue-on-error: true
         run: |

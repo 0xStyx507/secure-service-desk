@@ -31,3 +31,23 @@ AWS ni prueba IAM, TLS o disponibilidad administrada.
 GitHub Actions ejecuta calidad, integración, e2e, build, OpenAPI, Trivy,
 Dependabot y ZAP. ZAP permanece report-only hasta revisar el primer artefacto y
 clasificar falsos positivos.
+
+## Smoke de navegador
+
+Secure CI ejecuta `pnpm test:browser` contra la demo desechable de Docker
+Compose, antes de ZAP. Usa Chromium y verifica la creación de tickets,
+comentarios públicos e internos, cambio de estado y recarga ante un conflicto.
+No se sustituye la API por mocks.
+
+Para repetirlo en local, levanta un stack de prueba en
+`http://127.0.0.1:3001` con un administrador ficticio (ver
+[bootstrap de administrador](AUTHENTICATION.md#administrador-inicial)).
+Define `SSD_BROWSER_ADMIN_EMAIL` y `SSD_BROWSER_ADMIN_PASSWORD` con esa cuenta,
+y ejecuta:
+
+```sh
+pnpm exec playwright install chromium
+pnpm test:browser
+```
+
+La prueba crea usuarios y tickets: usa una base desechable, nunca producción.
