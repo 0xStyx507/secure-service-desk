@@ -1,9 +1,24 @@
 import { CloseIcon, ShieldIcon } from '../../components/Icons';
-import { formatDate } from '../../lib/format';
-import type { Ticket } from '../../types';
+import { formatDate, ticketId } from '../../lib/format';
+import type { CurrentUser, Ticket } from '../../types';
+import { TicketComments } from './TicketComments';
+import { TicketWorkflow } from './TicketWorkflow';
 import { PriorityBadge, StatusBadge } from './TicketTable';
 
-export function TicketDetail({ ticket, onClose }: { ticket: Ticket; onClose: () => void }) {
+export function TicketDetail({
+  ticket,
+  user,
+  onClose,
+  onUpdated,
+}: {
+  ticket: Ticket;
+  user: CurrentUser;
+  onClose: () => void;
+  onUpdated: (ticket: Ticket) => void;
+}) {
+  const id = ticketId(ticket);
+  const canManage = user.roles.includes('ADMIN') || user.roles.includes('SUPPORT');
+
   return (
     <div
       className="drawer-backdrop"
@@ -25,38 +40,55 @@ export function TicketDetail({ ticket, onClose }: { ticket: Ticket; onClose: () 
         </div>
         <h2 id="ticket-title">{ticket.subject}</h2>
         <p className="drawer__description">{ticket.description}</p>
-        <div className="ticket-facts">
-          <div>
-            <span>Prioridad</span>
-            <PriorityBadge priority={ticket.priority} />
-          </div>
-          <div>
-            <span>Creado</span>
-            <strong>{formatDate(ticket.createdAt)}</strong>
-          </div>
-          <div>
-            <span>Actualizado</span>
-            <strong>{formatDate(ticket.updatedAt)}</strong>
-          </div>
-          <div>
-            <span>VersiÃ³n</span>
-            <strong>v{ticket.version}</strong>
-          </div>
-        </div>
-        {ticket.resolution && (
-          <div className="resolution">
-            <ShieldIcon />
-            <div>
-              <strong>ResoluciÃ³n</strong>
-              <p>{ticket.resolution}</p>
-            </div>
-          </div>
+        <TicketFacts ticket={ticket} />
+        {canManage && (
+          <TicketWorkflow key={`${id}:${ticket.version}`} ticket={ticket} onUpdated={onUpdated} />
         )}
+        <TicketComments
+          key={`${user.sub}:${id}:${canManage}`}
+          id={id}
+          canManage={canManage}
+          closed={ticket.status === 'CLOSED'}
+        />
         <div className="drawer__audit">
           <p className="eyebrow">ACCESS CONTROL</p>
           <p>Este recurso fue cargado aplicando el alcance autorizado para tu identidad.</p>
         </div>
       </aside>
     </div>
+  );
+}
+
+function TicketFacts({ ticket }: { ticket: Ticket }) {
+  return (
+    <>
+      <div className="ticket-facts">
+        <div>
+          <span>Prioridad</span>
+          <PriorityBadge priority={ticket.priority} />
+        </div>
+        <div>
+          <span>Creado</span>
+          <strong>{formatDate(ticket.createdAt)}</strong>
+        </div>
+        <div>
+          <span>Actualizado</span>
+          <strong>{formatDate(ticket.updatedAt)}</strong>
+        </div>
+        <div>
+          <span>Versión</span>
+          <strong>v{ticket.version}</strong>
+        </div>
+      </div>
+      {ticket.resolution && (
+        <div className="resolution">
+          <ShieldIcon />
+          <div>
+            <strong>Resolución</strong>
+            <p>{ticket.resolution}</p>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

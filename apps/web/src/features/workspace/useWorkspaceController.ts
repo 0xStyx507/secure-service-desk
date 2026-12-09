@@ -36,6 +36,10 @@ export function useWorkspaceController(
     onSearchInput: tickets.setSearchInput,
     onSearch: tickets.search,
     onFilters: tickets.setFilters,
+    onTicketUpdated: (ticket: Ticket) => {
+      viewState.setSelectedTicket((current) => mergeSelectedTicket(current, ticket));
+      void tickets.loadTickets();
+    },
     onRetryTickets: tickets.loadTickets,
   } as WorkspaceShellProps;
 }
@@ -120,4 +124,10 @@ function getStats(tickets: Ticket[], total: number) {
     waiting: tickets.filter((ticket) => ticket.status === 'WAITING_USER').length,
     critical: tickets.filter((ticket) => ticket.priority === 'CRITICAL').length,
   };
+}
+
+function mergeSelectedTicket(current: Ticket | undefined, updated: Ticket) {
+  return current && ticketId(current) === ticketId(updated) && updated.version >= current.version
+    ? updated
+    : current;
 }

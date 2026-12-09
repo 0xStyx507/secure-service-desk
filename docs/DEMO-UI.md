@@ -19,9 +19,13 @@ demostración navegable sin duplicar reglas de negocio en el navegador. Vive en
   resultado sanitizado y llamadas autenticadas por JWT.
 - Layout responsive y respeto por `prefers-reduced-motion`.
 
-Adjuntos, comentarios, cambios de workflow, reportes y gobierno permanecen fuera
-de este primer corte visual. Sus APIs siguen disponibles en Swagger y pueden
-incorporarse sin cambiar la foundation.
+El detalle permite consultar y agregar comentarios públicos en tickets abiertos
+al usuario autorizado. Los roles `SUPPORT` y `ADMIN` también pueden dejar notas
+internas y cambiar el estado. La API valida tanto el acceso como la transición.
+Si otra persona ya modificó el ticket, la UI pide recargar antes de reintentar.
+Para resolver un ticket se solicita una resolución.
+
+Adjuntos, reportes y gobierno siguen disponibles mediante API, no en esta UI.
 
 ## Flujos de seguridad de la demo
 
@@ -89,3 +93,17 @@ conserva `/api` como ruta de mismo origen, reenviándola al contenedor `api`.
 - Servir los estáticos con CSP estricta (`default-src 'self'`,
   `connect-src 'self'`, `object-src 'none'`, `base-uri 'none'` y
   `frame-ancestors 'none'`), además de Referrer-Policy y Permissions-Policy.
+
+## Checklist de revisión desde el navegador
+
+Usa un stack local y cuentas ficticias `USER` y `SUPPORT` o `ADMIN`.
+
+- Como `USER`, crea un ticket y agrega un comentario público desde el detalle.
+- Como soporte, abre ese ticket, agrega una nota interna y pásalo a **En progreso**.
+- Vuelve como `USER`: verifica que vea el estado nuevo y el comentario público,
+  pero no la nota interna ni el control de cambio de estado.
+- Como soporte, resuelve el ticket con una resolución y ciérralo. Los comentarios
+  deben seguir visibles y el formulario para agregar otros debe desaparecer.
+- Para revisar un conflicto, abre el detalle como soporte en dos sesiones de navegador independientes.
+  Guarda primero un cambio en una e intenta guardar en la otra. La segunda debe pedir
+  recargar el ticket, sin reintentar la escritura automáticamente.

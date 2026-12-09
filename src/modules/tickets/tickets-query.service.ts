@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { createHash } from 'node:crypto';
-import { FilterQuery, Model, Types } from 'mongoose';
+import { QueryFilter, Model, Types } from 'mongoose';
 import { CacheService } from '../../infrastructure/cache/cache.service';
 import { AuthenticatedUser } from '../auth/auth.types';
 import { CommentVisibility } from './comment-visibility.enum';
@@ -47,7 +47,7 @@ export class TicketsQueryService {
     const cached = await this.cacheService.getJson<PaginatedTickets>(cacheKey);
     if (cached) return cached;
 
-    const filter: FilterQuery<TicketDocument> = {};
+    const filter: QueryFilter<TicketDocument> = {};
     if (!this.access.canManage(actor)) {
       const actorId = new Types.ObjectId(actor.sub);
       filter.$or = [{ requesterId: actorId }, { watcherIds: actorId }];
@@ -92,7 +92,7 @@ export class TicketsQueryService {
 
   async listComments(ticketId: string, actor: AuthenticatedUser, query: ListCommentsDto) {
     const ticket = await this.findOne(ticketId, actor);
-    const filter: FilterQuery<TicketCommentDocument> = { ticketId: ticket._id };
+    const filter: QueryFilter<TicketCommentDocument> = { ticketId: ticket._id };
     if (!this.access.canManage(actor)) filter.visibility = CommentVisibility.PUBLIC;
     const skip = (query.page - 1) * query.limit;
     const [items, total] = await Promise.all([

@@ -1,5 +1,5 @@
-import type { Paginated, Ticket, TicketFilters } from '../../types';
-import { decodePage, decodeTicket } from '../../lib/contracts';
+import type { Paginated, Ticket, TicketComment, TicketFilters, TicketStatus } from '../../types';
+import { decodePage, decodeTicket, decodeTicketComment } from '../../lib/contracts';
 import { sessionManager } from '../../lib/http/client';
 import type { SessionManager } from '../../lib/http/SessionManager';
 
@@ -32,6 +32,40 @@ export class TicketsApi {
   get(id: string): Promise<Ticket> {
     return this.sessions
       .authenticatedRequest<unknown>(`/tickets/${encodeURIComponent(id)}`)
+      .then(decodeTicket);
+  }
+  listComments(id: string, page: number): Promise<Paginated<TicketComment>> {
+    return this.sessions
+      .authenticatedRequest<unknown>(
+        `/tickets/${encodeURIComponent(id)}/comments?page=${page}&limit=50`,
+      )
+      .then((value) => decodePage(value, decodeTicketComment));
+  }
+
+  addComment(
+    id: string,
+    body: string,
+    visibility: TicketComment['visibility'],
+  ): Promise<TicketComment> {
+    return this.sessions
+      .authenticatedRequest<unknown>(`/tickets/${encodeURIComponent(id)}/comments`, {
+        method: 'POST',
+        body: JSON.stringify({ body, visibility }),
+      })
+      .then(decodeTicketComment);
+  }
+
+  updateStatus(
+    id: string,
+    status: TicketStatus,
+    version: number,
+    resolution?: string,
+  ): Promise<Ticket> {
+    return this.sessions
+      .authenticatedRequest<unknown>(`/tickets/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status, version, resolution }),
+      })
       .then(decodeTicket);
   }
 }

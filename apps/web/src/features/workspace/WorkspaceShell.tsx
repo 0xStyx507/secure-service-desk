@@ -38,6 +38,7 @@ export interface WorkspaceShellProps {
   onCloseCreate: () => void;
   onCreated: (ticket: Ticket) => Promise<void>;
   selectedTicket?: Ticket;
+  onTicketUpdated: (ticket: Ticket) => void;
   onCloseTicket: () => void;
   onRetryTickets: () => Promise<void>;
 }
@@ -164,7 +165,12 @@ function Dialogs(props: WorkspaceShellProps) {
         <CreateTicketDialog onClose={props.onCloseCreate} onCreated={props.onCreated} />
       )}
       {props.selectedTicket && (
-        <TicketDetail ticket={props.selectedTicket} onClose={props.onCloseTicket} />
+        <TicketDetail
+          ticket={props.selectedTicket}
+          user={props.user}
+          onUpdated={props.onTicketUpdated}
+          onClose={props.onCloseTicket}
+        />
       )}
     </>
   );

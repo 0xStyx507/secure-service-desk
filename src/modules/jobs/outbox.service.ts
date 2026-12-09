@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { randomUUID } from 'node:crypto';
+import { OutboxStatus } from './outbox-status.enum';
 import { OutboxEvent, OutboxEventDocument } from './schemas/outbox-event.schema';
 
 export interface OutboxInput {
@@ -30,8 +31,11 @@ export class OutboxService {
   async markDispatched(id: string): Promise<void> {
     await this.outboxModel
       .updateOne(
-        { _id: id, status: 'PENDING' },
-        { $set: { status: 'DISPATCHED', dispatchedAt: new Date() }, $unset: { lastError: 1 } },
+        { _id: id, status: OutboxStatus.PENDING },
+        {
+          $set: { status: OutboxStatus.DISPATCHED, dispatchedAt: new Date() },
+          $unset: { lastError: 1 },
+        },
       )
       .exec();
   }
