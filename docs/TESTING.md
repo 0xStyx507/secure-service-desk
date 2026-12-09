@@ -39,6 +39,11 @@ Compose, antes de ZAP. Usa Chromium y verifica la creación de tickets,
 comentarios públicos e internos, cambio de estado y recarga ante un conflicto.
 No se sustituye la API por mocks.
 
+`docker compose up --build --detach --wait` espera los healthchecks de la API,
+el frontend, MongoDB y Redis. El worker tiene su propia imagen sin healthcheck
+HTTP: Compose espera que esté en ejecución y la suite de integración verifica
+su trabajo con Redis y MongoDB.
+
 Para repetirlo en local, levanta un stack de prueba en
 `http://127.0.0.1:3001` con un administrador ficticio (ver
 [bootstrap de administrador](AUTHENTICATION.md#administrador-inicial)).
