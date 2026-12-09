@@ -232,7 +232,8 @@ describe('real infrastructure lifecycle and integration', () => {
       jest.resetModules();
       const { createApp } = await import('../../src/main');
       app = await createApp();
-      await app.init();
+      // Own one loopback listener for the suite so Supertest cannot close it mid-request.
+      await app.listen(0, '127.0.0.1');
 
       const { createWorkerContext } = await import('../../src/worker');
       workerContext = await createWorkerContext();
