@@ -30,7 +30,9 @@ AWS ni prueba IAM, TLS o disponibilidad administrada.
 
 GitHub Actions ejecuta calidad, integración, e2e, build, OpenAPI, Trivy,
 Dependabot y ZAP. ZAP permanece report-only hasta revisar el primer artefacto y
-clasificar falsos positivos.
+clasificar falsos positivos. Los hallazgos de ZAP no bloquean el job, pero sí
+lo bloquea la falta de reportes HTML o JSON: deben publicarse los cuatro
+archivos de evidencia del frontend y de la API en `zap-reports`.
 
 ## Smoke de navegador
 
