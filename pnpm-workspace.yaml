@@ -3,7 +3,11 @@ packages:
 
 overrides:
   '@nestjs/swagger>js-yaml': 5.2.2
-  fast-uri: 3.1.5
+  '@nestjs/platform-express>multer': 2.5.0
+  'body-parser@2': 2.4.0
+  'cross-spawn@7': 7.1.1
+  fast-uri: 3.1.7
+  proxy-addr: 2.0.8
 
 allowBuilds:
   '@scarf/scarf': false

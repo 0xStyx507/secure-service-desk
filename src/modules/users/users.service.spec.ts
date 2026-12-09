@@ -53,7 +53,7 @@ describe('UsersService', () => {
         },
       },
     });
-    expect(options).toEqual({ new: true });
+    expect(options).toEqual({ returnDocument: 'after', updatePipeline: true });
     expect(staleUser.save).not.toHaveBeenCalled();
     expect(exec).toHaveBeenCalledTimes(1);
   });

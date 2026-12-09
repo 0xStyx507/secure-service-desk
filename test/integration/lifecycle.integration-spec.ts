@@ -279,6 +279,22 @@ describe('real infrastructure lifecycle and integration', () => {
     await request(app.getHttpServer()).get('/api/tickets').expect(401);
   });
 
+  it('lists registered MCP tools through the authenticated HTTP transport', async () => {
+    if (!app) throw new Error('Integration API was not initialized.');
+    const response = await request(app.getHttpServer())
+      .post('/api/mcp')
+      .set('Authorization', `Bearer ${adminAccessToken}`)
+      .set('Accept', 'application/json, text/event-stream')
+      .send({ jsonrpc: '2.0', id: 1, method: 'tools/list' })
+      .expect(200);
+    expect(response.body.result.tools).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: 'search_tickets', inputSchema: expect.any(Object) }),
+        expect.objectContaining({ name: 'prepare_status_change', inputSchema: expect.any(Object) }),
+      ]),
+    );
+  });
+
   it('atomically counts concurrent failed logins and locks the account', async () => {
     if (!app) {
       throw new Error('Integration API was not initialized.');
@@ -502,6 +518,7 @@ describe('real infrastructure lifecycle and integration', () => {
     expect(
       await connection.db?.collection('attachments.files').countDocuments({
         'metadata.ticketId': ticketId,
+        'metadata.contentType': 'image/png',
       }),
     ).toBe(1);
 
@@ -617,6 +634,7 @@ describe('real infrastructure lifecycle and integration', () => {
       expect(
         await connection.db?.collection('reports.files').countDocuments({
           'metadata.reportId': reportId,
+          'metadata.contentType': 'application/pdf',
         }),
       ).toBe(1);
     } finally {

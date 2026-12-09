@@ -86,8 +86,7 @@ export class AttachmentsService {
   ): Promise<mongo.ObjectId> {
     return new Promise<mongo.ObjectId>((resolve, reject) => {
       const upload = bucket.openUploadStream(`${ticketId}-${Date.now()}`, {
-        contentType: mimeType,
-        metadata: { ticketId, uploadedBy: actorId, checksumSha256 },
+        metadata: { ticketId, uploadedBy: actorId, checksumSha256, contentType: mimeType },
       });
       upload.once('error', reject);
       upload.once('finish', () => resolve(upload.id));

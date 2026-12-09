@@ -4,7 +4,7 @@ import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import type { Job } from 'bullmq';
 import { Readable } from 'node:stream';
 import PDFDocument from 'pdfkit';
-import { Connection, FilterQuery, Model, mongo } from 'mongoose';
+import { Connection, QueryFilter, Model, mongo } from 'mongoose';
 import { AuditService } from '../audit/audit.service';
 import { DeadLetterService } from '../jobs/dead-letter.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -20,6 +20,8 @@ interface ReportJob {
   reportId: string;
   actorId: string;
 }
+
+type ReportRow = Pick<TicketDocument, 'number' | 'subject' | 'status' | 'priority' | 'updatedAt'>;
 
 interface ReportFilters {
   status?: TicketStatus;
@@ -90,8 +92,8 @@ export class ReportWorker extends WorkerHost {
     throw new Error('Report is not available for processing.');
   }
 
-  private async loadTickets(filters: ReportFilters): Promise<Array<Record<string, unknown>>> {
-    const query: FilterQuery<TicketDocument> = {};
+  private async loadTickets(filters: ReportFilters): Promise<ReportRow[]> {
+    const query: QueryFilter<TicketDocument> = {};
     if (filters.status) query.status = filters.status;
     if (filters.priority) query.priority = filters.priority;
     return this.ticketModel
@@ -109,8 +111,11 @@ export class ReportWorker extends WorkerHost {
   ): Promise<mongo.ObjectId> {
     return new Promise<mongo.ObjectId>((resolve, reject) => {
       const upload = bucket.openUploadStream(`tickets-${report.id}.pdf`, {
-        contentType: 'application/pdf',
-        metadata: { reportId: report.id, requestedBy: report.requestedBy.toString() },
+        metadata: {
+          reportId: report.id,
+          requestedBy: report.requestedBy.toString(),
+          contentType: 'application/pdf',
+        },
       });
       upload.once('error', reject);
       upload.once('finish', () => resolve(upload.id));
@@ -213,10 +218,7 @@ export class ReportWorker extends WorkerHost {
     return { status, priority, maxRows };
   }
 
-  private async renderPdf(
-    tickets: Array<Record<string, unknown>>,
-    filters: ReportFilters,
-  ): Promise<Buffer> {
+  private async renderPdf(tickets: ReportRow[], filters: ReportFilters): Promise<Buffer> {
     return new Promise<Buffer>((resolve, reject) => {
       const document = new PDFDocument({
         size: 'A4',

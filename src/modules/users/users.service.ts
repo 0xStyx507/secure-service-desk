@@ -138,7 +138,7 @@ export class UsersService {
             },
           },
         ],
-        { new: true },
+        { returnDocument: 'after', updatePipeline: true },
       )
       .exec();
   }
