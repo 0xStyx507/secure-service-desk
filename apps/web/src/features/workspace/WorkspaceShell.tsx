@@ -71,11 +71,16 @@ function Topbar(props: WorkspaceShellProps) {
         <div>
           <p className="eyebrow">SERVICE OPERATIONS</p>
           <h1>{title}</h1>
+          {import.meta.env.MODE === 'pages' && (
+            <p className="eyebrow">Demo · datos ficticios · cambios temporales</p>
+          )}
         </div>
         <div className="topbar__actions">
-          <span className="environment">
-            <i /> Demo environment
-          </span>
+          {import.meta.env.MODE !== 'pages' && (
+            <span className="environment">
+              <i /> Demo environment
+            </span>
+          )}
           <NotificationButton {...props} />
           {props.notificationsOpen && (
             <NotificationPopover

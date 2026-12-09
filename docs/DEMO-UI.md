@@ -107,3 +107,20 @@ Usa un stack local y cuentas ficticias `USER` y `SUPPORT` o `ADMIN`.
 - Para revisar un conflicto, abre el detalle como soporte en dos sesiones de navegador independientes.
   Guarda primero un cambio en una e intenta guardar en la otra. La segunda debe pedir
   recargar el ticket, sin reintentar la escritura automáticamente.
+
+## Demo pública de portafolio (GitHub Pages)
+
+El build `pnpm --dir apps/web build:pages` reutiliza el tablero con un rol
+simulado de soporte. Permite crear tickets, agregar comentarios y cambiar el
+estado con datos ficticios. Todo vive en la memoria de la página y se reinicia
+al recargar. No solicita credenciales, no llama a la API ni demuestra los
+controles reales de autenticación, MFA o autorización.
+
+Para verificar localmente, ejecuta el build y después
+`pnpm --dir apps/web exec vite preview --configLoader runner --mode pages --host 127.0.0.1`.
+Abre `http://127.0.0.1:3001/secure-service-desk/`.
+
+En **Settings → Pages → Build and deployment → Source**, selecciona **GitHub
+Actions**. El workflow `Portfolio demo on GitHub Pages` compila y prueba
+Chromium con la subruta correcta; solo publica desde `main`. La ejecución
+normal con Docker Compose y la API real no cambia.

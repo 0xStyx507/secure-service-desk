@@ -18,11 +18,12 @@ function problemMessage(problem: Partial<ProblemDetails>, fallback: string): str
 }
 
 export class HttpClient {
-  private readonly baseUrl: string;
-
-  constructor(baseUrl = resolveApiBaseUrl(import.meta.env.VITE_API_URL as string | undefined)) {
-    this.baseUrl = baseUrl;
-  }
+  constructor(
+    private readonly baseUrl = resolveApiBaseUrl(
+      import.meta.env.VITE_API_URL as string | undefined,
+    ),
+    private readonly transport: typeof fetch = (input, init) => fetch(input, init),
+  ) {}
 
   request<T>(path: string, init: RequestInit = {}, accessToken?: string): Promise<T> {
     return this.readResponse<T>(this.fetch(path, init, accessToken));
@@ -37,7 +38,7 @@ export class HttpClient {
     if (init.body && !(init.body instanceof FormData))
       headers.set('content-type', 'application/json');
     if (accessToken) headers.set('authorization', `Bearer ${accessToken}`);
-    return fetch(`${this.baseUrl}${path}`, { ...init, headers, credentials: 'include' });
+    return this.transport(`${this.baseUrl}${path}`, { ...init, headers, credentials: 'include' });
   }
 
   private async readResponse<T>(responsePromise: Promise<Response>): Promise<T> {
