@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CurrentUser, Paginated, Ticket } from '../../types';
+import { ApiError } from '../../lib/http/HttpClient';
+import type { CurrentUser, Paginated, Ticket, TicketComment } from '../../types';
 import { Workspace } from './Workspace';
 
 const apiMock = vi.hoisted(() => ({
@@ -9,6 +10,9 @@ const apiMock = vi.hoisted(() => ({
   markNotificationRead: vi.fn(),
   createTicket: vi.fn(),
   getTicket: vi.fn(),
+  listComments: vi.fn(),
+  addComment: vi.fn(),
+  updateStatus: vi.fn(),
 }));
 
 vi.mock('../../lib/api', () => ({ api: apiMock }));
@@ -17,6 +21,9 @@ vi.mock('../tickets/api', () => ({
     list: apiMock.listTickets,
     create: apiMock.createTicket,
     get: apiMock.getTicket,
+    listComments: apiMock.listComments,
+    addComment: apiMock.addComment,
+    updateStatus: apiMock.updateStatus,
   },
 }));
 vi.mock('../notifications/api', () => ({
@@ -48,7 +55,7 @@ function ticket(subject: string, id: string): Ticket {
   };
 }
 
-function page(items: Ticket[]): Paginated<Ticket> {
+function page<T>(items: T[]): Paginated<T> {
   return {
     items,
     pagination: { page: 1, limit: 10, total: items.length, pages: items.length ? 1 : 0 },
@@ -65,7 +72,8 @@ function deferred<T>() {
 
 describe('Workspace', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
+    apiMock.listComments.mockResolvedValue(page([]));
     apiMock.listTickets.mockResolvedValue(page([]));
     apiMock.listNotifications.mockResolvedValue({
       items: [],
@@ -115,6 +123,86 @@ describe('Workspace', () => {
     expect(await screen.findByRole('heading', { name: created.subject })).toBeInTheDocument();
     expect(apiMock.createTicket).toHaveBeenCalledWith(created.subject, created.description);
     expect(apiMock.getTicket).toHaveBeenCalledWith(created._id);
+  });
+
+  it('adds a public comment as a user and does not offer staff actions', async () => {
+    const ownUser: CurrentUser = { ...user, roles: ['USER'] };
+    const item = { ...ticket('My ticket', '507f1f77bcf86cd799439030'), requesterId: ownUser.sub };
+    const comment: TicketComment = {
+      _id: 'comment-1',
+      body: 'Ya adjunté la información.',
+      createdAt: item.createdAt,
+      visibility: 'PUBLIC',
+    };
+    apiMock.listTickets.mockResolvedValue(page([item]));
+    apiMock.getTicket.mockResolvedValue(item);
+    apiMock.listComments.mockResolvedValueOnce(page([])).mockResolvedValue(page([comment]));
+    apiMock.addComment.mockResolvedValue(comment);
+    render(<Workspace user={ownUser} onLogout={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: new RegExp(item.number) }));
+    await screen.findByText('No hay comentarios en esta página.');
+    expect(screen.queryByLabelText('Visibilidad')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Nuevo estado')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Comentario'), { target: { value: comment.body } });
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar comentario' }));
+    expect(await screen.findByText(comment.body)).toBeInTheDocument();
+    expect(apiMock.addComment).toHaveBeenCalledWith(item._id, comment.body, 'PUBLIC');
+  });
+
+  it('sends the current version and explicitly reloads after a conflict', async () => {
+    const item = ticket('Staff ticket', '507f1f77bcf86cd799439031');
+    const revised: Ticket = { ...item, status: 'IN_PROGRESS', version: 1 };
+    const resolved: Ticket = {
+      ...revised,
+      status: 'RESOLVED',
+      resolution: 'Servicio restablecido',
+      version: 2,
+    };
+    apiMock.listTickets.mockResolvedValue(page([item]));
+    apiMock.getTicket.mockResolvedValueOnce(item).mockResolvedValueOnce(revised);
+    apiMock.updateStatus
+      .mockRejectedValueOnce(new ApiError('Conflict', 409))
+      .mockResolvedValueOnce(resolved);
+    render(<Workspace user={user} onLogout={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: new RegExp(item.number) }));
+    fireEvent.change(await screen.findByLabelText('Nuevo estado'), {
+      target: { value: 'IN_PROGRESS' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar estado' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('El ticket cambió');
+    expect(apiMock.updateStatus).toHaveBeenCalledTimes(1);
+    expect(apiMock.updateStatus).toHaveBeenLastCalledWith(item._id, 'IN_PROGRESS', 0, undefined);
+    fireEvent.click(screen.getByRole('button', { name: 'Recargar ticket' }));
+    expect(await screen.findByText('v1')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Nuevo estado'), { target: { value: 'RESOLVED' } });
+    expect(screen.getByRole('button', { name: 'Guardar estado' })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Resolución'), {
+      target: { value: resolved.resolution },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar estado' }));
+    expect(await screen.findByText('v2')).toBeInTheDocument();
+    expect(apiMock.updateStatus).toHaveBeenLastCalledWith(
+      item._id,
+      'RESOLVED',
+      1,
+      resolved.resolution,
+    );
+  });
+
+  it('keeps comments readable but hides the form for closed tickets', async () => {
+    const item: Ticket = {
+      ...ticket('Closed ticket', '507f1f77bcf86cd799439032'),
+      status: 'CLOSED',
+    };
+    apiMock.listTickets.mockResolvedValue(page([item]));
+    apiMock.getTicket.mockResolvedValue(item);
+    render(<Workspace user={user} onLogout={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: new RegExp(item.number) }));
+    expect(
+      await screen.findByText('Reabre el ticket para agregar comentarios.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Agregar comentario' })).not.toBeInTheDocument();
   });
 
   it('does not expose a list snapshot when the detail read is rejected', async () => {

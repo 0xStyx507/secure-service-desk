@@ -55,6 +55,13 @@ export interface Ticket {
   version: number;
 }
 
+export interface TicketComment {
+  _id: string;
+  body: string;
+  visibility: 'PUBLIC' | 'INTERNAL';
+  createdAt: string;
+}
+
 export interface Pagination {
   page: number;
   limit: number;

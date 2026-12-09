@@ -6,6 +6,7 @@ import type {
   Role,
   SessionResponse,
   Ticket,
+  TicketComment,
   TicketPriority,
   TicketStatus,
 } from '../types';
@@ -121,6 +122,17 @@ export function decodeTicket(value: unknown): Ticket {
     createdAt: stringField(source, 'createdAt', 'de ticket'),
     updatedAt: stringField(source, 'updatedAt', 'de ticket'),
     version: numberField(source, 'version', 'de ticket'),
+  };
+}
+
+export function decodeTicketComment(value: unknown): TicketComment {
+  const contract = 'de comentario';
+  const source = record(value, contract);
+  return {
+    _id: stringField(source, '_id', contract),
+    body: stringField(source, 'body', contract),
+    visibility: enumField(source, 'visibility', ['PUBLIC', 'INTERNAL'], contract),
+    createdAt: stringField(source, 'createdAt', contract),
   };
 }
 
