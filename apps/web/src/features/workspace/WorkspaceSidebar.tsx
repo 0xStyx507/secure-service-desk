@@ -13,6 +13,7 @@ export function WorkspaceSidebar({
   onViewChange,
   onLogout,
 }: Pick<WorkspaceShellProps, 'user' | 'view' | 'tickets' | 'onViewChange' | 'onLogout'>) {
+  const pages = import.meta.env.MODE === 'pages';
   const role = user.roles.includes('ADMIN')
     ? 'ADMIN'
     : user.roles.includes('SUPPORT')
@@ -27,7 +28,7 @@ export function WorkspaceSidebar({
         canUseMcp={user.roles.some((item) => item === 'ADMIN' || item === 'SUPPORT')}
         onViewChange={onViewChange}
       />
-      <SidebarSecurity />
+      {!pages && <SidebarSecurity />}
       <SidebarUser user={user} role={role} onLogout={onLogout} />
     </aside>
   );
@@ -35,7 +36,7 @@ export function WorkspaceSidebar({
 
 function SidebarBrand() {
   return (
-    <a className="brand" href="/" aria-label="Secure Service Desk">
+    <a className="brand" href={import.meta.env.BASE_URL} aria-label="Secure Service Desk">
       <span className="brand__mark">
         <ShieldIcon aria-hidden="true" />
       </span>
@@ -76,7 +77,7 @@ function SidebarNavigation({
       >
         Tickets
       </NavButton>
-      {canUseMcp && (
+      {canUseMcp && import.meta.env.MODE !== 'pages' && (
         <NavButton
           active={view === 'mcp'}
           onClick={() => onViewChange('mcp')}
@@ -85,13 +86,15 @@ function SidebarNavigation({
           MCP Console
         </NavButton>
       )}
-      <NavButton
-        active={view === 'security'}
-        onClick={() => onViewChange('security')}
-        icon={<ShieldIcon aria-hidden="true" />}
-      >
-        Seguridad
-      </NavButton>
+      {import.meta.env.MODE !== 'pages' && (
+        <NavButton
+          active={view === 'security'}
+          onClick={() => onViewChange('security')}
+          icon={<ShieldIcon aria-hidden="true" />}
+        >
+          Seguridad
+        </NavButton>
+      )}
     </nav>
   );
 }
@@ -124,7 +127,10 @@ function SidebarUser({
         <strong>{user.email}</strong>
         <span>{roleLabel[role]}</span>
       </div>
-      <button onClick={() => void onLogout()} aria-label="Cerrar sesión">
+      <button
+        onClick={() => void onLogout()}
+        aria-label={import.meta.env.MODE === 'pages' ? 'Reiniciar demo' : 'Cerrar sesión'}
+      >
         <LogoutIcon />
       </button>
     </div>

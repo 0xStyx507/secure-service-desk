@@ -52,7 +52,11 @@ export function TicketDetail({
         />
         <div className="drawer__audit">
           <p className="eyebrow">ACCESS CONTROL</p>
-          <p>Este recurso fue cargado aplicando el alcance autorizado para tu identidad.</p>
+          <p>
+            {import.meta.env.MODE === 'pages'
+              ? 'Ticket simulado. No se guardan datos ni se usa la API real.'
+              : 'Este recurso fue cargado aplicando el alcance autorizado para tu identidad.'}
+          </p>
         </div>
       </aside>
     </div>

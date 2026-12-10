@@ -4,10 +4,22 @@ import { defineConfig } from 'vitest/config';
 import { resolveApiBaseUrl } from './src/lib/api-origin';
 
 export default defineConfig(({ mode }) => {
-  resolveApiBaseUrl(loadEnv(mode, process.cwd(), 'VITE_').VITE_API_URL);
+  const pages = mode === 'pages';
+  if (!pages) resolveApiBaseUrl(loadEnv(mode, process.cwd(), 'VITE_').VITE_API_URL);
 
   return {
-    plugins: [react()],
+    base: pages ? '/secure-service-desk/' : '/',
+    plugins: [
+      react(),
+      {
+        name: 'isolated-pages-entry',
+        transformIndexHtml: {
+          order: 'pre',
+          handler: (html: string) =>
+            pages ? html.replace('/src/main.tsx', '/src/demo/main.tsx') : html,
+        },
+      },
+    ],
     server: {
       port: 3001,
       strictPort: true,
