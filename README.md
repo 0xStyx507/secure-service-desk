@@ -4,6 +4,9 @@ Secure Service Desk es una API de service desk para portafolio construida con
 TypeScript estricto, NestJS, MongoDB/Mongoose, GridFS, Redis, BullMQ y React/Vite.
 El CRUD Express original permanece en `legacy/` como historial de migracion.
 
+[Abrir la demo pública](https://0xstyx507.github.io/secure-service-desk/). Usa
+datos ficticios, no pide credenciales y se reinicia al recargar.
+
 ## Arquitectura rapida
 
 ```text
@@ -28,12 +31,38 @@ forman parte del runtime productivo por defecto.
 
 ## Inicio rapido
 
-Requisitos: Node.js 22, pnpm 11 y Docker Desktop.
+Para la demo necesitas Docker con el plugin Compose (`docker compose`).
+En Linux (incluido CachyOS) puedes usar Docker Engine; no necesitas Docker Desktop.
+Node.js 22 y pnpm 11.8.0 son para ejecutar las verificaciones desde el host,
+no para arrancar el stack con Compose.
+
+Desde la raíz del repo, crea `.env` solo si todavía no existe:
+
+**Linux (Bash o Fish)**
+
+```sh
+test -f .env || cp .env.example .env
+```
+
+**Windows (PowerShell)**
 
 ```powershell
-Copy-Item .env.example .env
-# Complete las claves RSA y los secretos locales indicados en docs/AUTHENTICATION.md
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+Completa `JWT_PRIVATE_KEY_BASE64` y `JWT_PUBLIC_KEY_BASE64` con las claves
+locales de 3072 bits siguiendo la [guía de autenticación](docs/AUTHENTICATION.md#crear-las-claves-rs256).
+En Linux, los dos comandos de OpenSSL de esa guía también funcionan; usa
+`openssl base64 -A -in private.pem` y `openssl base64 -A -in public.pem`
+en vez de las líneas de PowerShell para convertirlas. Genera un valor aparte
+para `MFA_ENCRYPTION_KEY_BASE64` con `openssl rand -base64 32`.
+No subas estas claves ni `.env` a Git.
+
+Después, el arranque es igual en ambos sistemas:
+
+```sh
 docker compose --env-file .env up --build -d
+docker compose --env-file .env ps
 ```
 
 URLs:
@@ -48,7 +77,8 @@ en memoria y el refresh token permanece en cookie HttpOnly.
 
 ## Validacion
 
-```powershell
+```sh
+pnpm install --frozen-lockfile
 pnpm format:check
 pnpm lint
 pnpm typecheck
@@ -74,8 +104,9 @@ usa Keycloak, RapidAPI ni otra API SaaS funcional. `CONTENT_VALIDATED` significa
 validacion de formato, no antivirus/CDR. El MVP es monoinquilino.
 
 ZAP, Trivy y Dependabot forman parte del pipeline. ZAP permanece report-only
-hasta revisar el primer artefacto y los adapters AWS-compatible requieren un
-smoke real contra Floci/AWS antes de considerarse validados en cloud.
+hasta revisar el primer artefacto. El [smoke local con Floci](docs/CLOUD-DEVELOPMENT.md#validación-y-límites)
+cubre S3/SQS; no equivale a un despliegue ni a una validación en AWS real.
+IAM, TLS y la paridad con los servicios administrados siguen sin validarse.
 
 ## Documentacion
 
