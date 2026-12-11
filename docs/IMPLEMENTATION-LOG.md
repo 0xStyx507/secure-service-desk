@@ -21,3 +21,18 @@ riesgos y rollback en el historico.
 - Remediacion de 28 warnings ESLint: servicios backend, workers, controllers y
   componentes/hooks del frontend fueron descompuestos sin ocultar reglas ni
   cambiar contratos publicos.
+
+### Laboratorio de rollback con Floci
+
+- **Cambio y propósito:** practicar detección de fallo, recuperación y evidencia
+  operativa sin una cuenta AWS ni cambios en el runtime de la API.
+- **Alternativa descartada:** ECS real o emulado; se eligió Compose para evitar
+  provisionar servicios externos o entregar el socket de Docker a Floci.
+- **Impacto:** `labs/floci-rollback/`, workflow **CloudOps Lab** y guía cloud.
+- **Validación:** el workflow exige liveness/readiness, logs correlacionados,
+  fallo controlado, restauración del mismo ID de imagen y lectura de tres
+  marcadores en Floci.
+- **Riesgos/límites:** laboratorio de un solo nodo, no valida migraciones ni AWS
+  real. Floci no interviene en la decisión de rollback.
+- **Rollback del cambio:** revertir el PR; no deja servicios ni datos del
+  laboratorio fuera de la ejecución.
