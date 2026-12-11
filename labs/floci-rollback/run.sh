@@ -53,7 +53,7 @@ candidate_id="$(docker image inspect --format '{{.Id}}' "$candidate")"
 logs() {
   compose exec -T floci curl -fsS --noproxy '*' --max-time 10 \
     --aws-sigv4 aws:amz:us-east-1:logs --user test:test \
-    -H 'Content-Type: application/x-amz-json-1.1' -H "X-Amz-Target: Logs.$1" \
+    -H 'Content-Type: application/x-amz-json-1.1' -H "X-Amz-Target: Logs_20140328.$1" \
     --data-binary "$2" http://127.0.0.1:4566/
 }
 group='/secure-service-desk/lab'
