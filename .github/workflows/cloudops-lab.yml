@@ -1,0 +1,40 @@
+name: CloudOps Lab
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/cloudops-lab.yml'
+      - 'labs/floci-rollback/**'
+      - 'compose*.yml'
+      - 'Dockerfile'
+      - 'package.json'
+      - 'pnpm-*.yaml'
+      - 'src/**'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/cloudops-lab.yml'
+      - 'labs/floci-rollback/**'
+      - 'compose*.yml'
+      - 'Dockerfile'
+      - 'package.json'
+      - 'pnpm-*.yaml'
+      - 'src/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rollback:
+    name: Compose rollback and Floci log readback
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Validate lab shell syntax
+        run: bash -n labs/floci-rollback/run.sh
+      - name: Prove release failure, rollback, and Floci evidence
+        run: bash labs/floci-rollback/run.sh

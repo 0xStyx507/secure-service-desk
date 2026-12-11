@@ -1,0 +1,44 @@
+services:
+  mongodb:
+    extends:
+      file: ../../compose.yml
+      service: mongodb
+    ports: !reset []
+  redis:
+    extends:
+      file: ../../compose.yml
+      service: redis
+    ports: !reset []
+  floci:
+    extends:
+      file: ../../compose.floci.yml
+      service: floci
+    profiles: !reset []
+    ports: !reset []
+  api:
+    image: ${SSD_LAB_IMAGE:?}
+    pull_policy: never
+    environment:
+      NODE_ENV: development
+      PORT: ${SSD_LAB_PORT:?}
+      MONGODB_URI: mongodb://mongodb:27017/secure_service_desk_lab
+      REDIS_URL: redis://redis:6379
+      JWT_KEY_ID: floci-rollback-lab
+      JWT_PRIVATE_KEY_BASE64: ${SSD_LAB_PRIVATE_KEY:?}
+      JWT_PUBLIC_KEY_BASE64: ${SSD_LAB_PUBLIC_KEY:?}
+      MFA_ENCRYPTION_KEY_BASE64: ${SSD_LAB_MFA_KEY:?}
+      AWS_EC2_METADATA_DISABLED: 'true'
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+networks:
+  default:
+    internal: true
+
+volumes:
+  mongodb_data:
+  redis_data:
+  floci_data:

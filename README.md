@@ -105,8 +105,9 @@ validacion de formato, no antivirus/CDR. El MVP es monoinquilino.
 
 ZAP, Trivy y Dependabot forman parte del pipeline. ZAP permanece report-only
 hasta revisar el primer artefacto. El [smoke local con Floci](docs/CLOUD-DEVELOPMENT.md#validación-y-límites)
-cubre S3/SQS; no equivale a un despliegue ni a una validación en AWS real.
-IAM, TLS y la paridad con los servicios administrados siguen sin validarse.
+cubre S3/SQS. El [laboratorio CloudOps](labs/floci-rollback/run.sh) practica un
+despliegue fallido y rollback en Compose con evidencia en CloudWatch Logs
+emulado. Ninguno equivale a un despliegue o a una validación de IAM/TLS en AWS real.
 
 ## Documentacion
 
