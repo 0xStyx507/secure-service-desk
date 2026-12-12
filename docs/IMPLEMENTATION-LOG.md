@@ -36,3 +36,18 @@ riesgos y rollback en el historico.
   real. Floci no interviene en la decisión de rollback.
 - **Rollback del cambio:** revertir el PR; no deja servicios ni datos del
   laboratorio fuera de la ejecución.
+
+### Demo de Pages: acceso y persistencia local (2026-12-12)
+
+- **Cambio y motivo:** exponer el acceso simulado antes del tablero y preservar
+  el trabajo de prueba al recargar. Solo se modifica la demo de GitHub Pages.
+- **Alternativa descartada:** publicar API, cuentas y MongoDB para la demo;
+  no se requieren infraestructura ni credenciales reales.
+- **Impacto:** entrada `apps/web/src/demo/`, indicador del tablero y prueba
+  `test/browser/pages-demo.mjs`.
+- **Validación:** Chromium verifica acceso, creación, comentario, cambio de
+  estado, recarga, restablecimiento y cero peticiones externas.
+- **Límites:** no demuestra acceso real, no sincroniza equipos ni pestañas y
+  no guarda datos si el navegador impide el almacenamiento. Usar datos ficticios.
+- **Rollback:** revertir el PR y republicar Pages. No requiere cambios en AWS
+  ni en la API; el entorno Compose de desarrollo se mantiene igual.

@@ -1,5 +1,7 @@
 import type { Notification, Paginated, Ticket, TicketComment, TicketStatus } from '../types';
 
+import { clearDemo, readDemo, saveDemo } from './storage';
+
 const initialDate = '2026-08-14T15:00:00.000Z';
 const seed = [
   ['Acceso al portal de soporte', 'La persona usuaria necesita recuperar el acceso al portal.'],
@@ -58,6 +60,35 @@ function seedTickets() {
   }
 }
 
+function loadOrSeed() {
+  if (tickets.size) return;
+  const stored = readDemo();
+  if (!stored) {
+    seedTickets();
+    return;
+  }
+  for (const ticket of stored.tickets) tickets.set(ticket._id, ticket);
+  for (const [id, items] of stored.comments) comments.set(id, items);
+  notice.readAt = stored.noticeReadAt;
+}
+
+function persist() {
+  saveDemo({
+    tickets: [...tickets.values()],
+    comments: [...comments],
+    noticeReadAt: notice.readAt,
+  });
+}
+
+export function resetDemo(): boolean {
+  const cleared = clearDemo();
+  tickets.clear();
+  comments.clear();
+  delete notice.readAt;
+  seedTickets();
+  return cleared;
+}
+
 function paginate<T>(items: T[], query: URLSearchParams): Paginated<T> {
   const page = Math.max(1, Math.floor(Number(query.get('page')) || 1));
   const limit = Math.max(1, Math.min(50, Math.floor(Number(query.get('limit')) || 10)));
@@ -108,13 +139,15 @@ function ticketsRequest(method: string, query: URLSearchParams, init: RequestIni
       !description.trim()
     )
       return problem(400, 'Escribe el asunto y la descripción.');
+    const nextId = [...tickets.keys()].reduce((max, id) => Math.max(max, Number(id.slice(5))), 0);
     const ticket = makeTicket(
-      tickets.size + 1,
+      nextId + 1,
       subject.trim(),
       description.trim(),
       new Date().toISOString(),
     );
     tickets.set(ticket._id, ticket);
+    persist();
     return Response.json(ticket, { status: 201 });
   }
   return problem(405, 'La operación no está disponible en la demo.');
@@ -132,6 +165,7 @@ function changeStatus(ticket: Ticket, init: RequestInit): Response {
   ticket.updatedAt = new Date().toISOString();
   if (next === 'RESOLVED') ticket.resolution = note;
   if (next === 'IN_PROGRESS') delete ticket.resolution;
+  persist();
   return Response.json(ticket);
 }
 
@@ -155,6 +189,7 @@ function commentRequest(
   };
   items.push(comment);
   comments.set(ticket._id, items);
+  persist();
   return Response.json(comment, { status: 201 });
 }
 
@@ -165,13 +200,14 @@ function notificationRequest(url: URL, method: string): Response {
   }
   if (pathname === '/api/notifications/demo-notice/read' && method === 'PATCH') {
     notice.readAt = new Date().toISOString();
+    persist();
     return Response.json(notice);
   }
   return problem(404, 'Notificación no disponible en la demo.');
 }
 
 function route(url: URL, init: RequestInit): Response {
-  if (!tickets.size) seedTickets();
+  loadOrSeed();
   const method = init.method?.toUpperCase() ?? 'GET';
   const { pathname, searchParams } = url;
   if (pathname === '/api/tickets') return ticketsRequest(method, searchParams, init);

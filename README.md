@@ -5,7 +5,9 @@ TypeScript estricto, NestJS, MongoDB/Mongoose, GridFS, Redis, BullMQ y React/Vit
 El CRUD Express original permanece en `legacy/` como historial de migracion.
 
 [Abrir la demo pública](https://0xstyx507.github.io/secure-service-desk/). Usa
-datos ficticios, no pide credenciales y se reinicia al recargar.
+datos ficticios y muestra un inicio de sesión simulado sin credenciales.
+Tickets, comentarios y estados se conservan en el mismo navegador. Para
+borrar los cambios, cierra la sesión y selecciona **Restablecer demo**.
 
 ## Arquitectura rapida
 
