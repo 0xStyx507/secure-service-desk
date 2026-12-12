@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { ShieldIcon } from '../components/Icons';
 import { Workspace } from '../features/workspace/Workspace';
 import type { CurrentUser } from '../types';
 import { resetDemo } from './transport';
@@ -36,9 +35,7 @@ function DemoStory() {
   return (
     <section className="auth-story" aria-labelledby="demo-title">
       <div className="brand brand--light">
-        <span className="brand__mark">
-          <ShieldIcon aria-hidden="true" />
-        </span>
+        <img className="brand__mark" src={`${import.meta.env.BASE_URL}shield.svg`} alt="" />
         <span>Secure Service Desk</span>
       </div>
       <div className="auth-story__content">

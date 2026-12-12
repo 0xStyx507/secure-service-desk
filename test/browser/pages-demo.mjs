@@ -34,11 +34,23 @@ try {
   const enter = page.getByRole('button', { name: 'Entrar como soporte' });
   const subject = 'Solicitud creada desde el móvil';
   await login.waitFor();
+  const icon = await page.request.get(origin + base + 'shield.svg');
+  assert.equal(icon.status(), 200);
+  assert.match(icon.headers()['content-type'], /^image\/svg\+xml/);
+  assert.match(await icon.text(), /#1FFF8A/);
+  await page.waitForFunction(() => {
+    const logo = document.querySelector('.auth-story img.brand__mark');
+    return logo?.complete && logo.naturalWidth > 0;
+  });
   assert.equal(await page.locator('input[type="password"]').count(), 0);
   await enter.click();
   await page.getByText('Demo · datos ficticios · guardado local si está disponible').waitFor();
   await page.getByText('Acceso al portal de soporte', { exact: true }).waitFor();
   assert.equal(await page.getByRole('button', { name: 'MCP Console' }).count(), 0);
+  await page.waitForFunction(() => {
+    const logo = document.querySelector('.sidebar img.brand__mark');
+    return logo?.complete && logo.naturalWidth > 0;
+  });
 
   await page.getByRole('button', { name: 'Nuevo ticket' }).click();
   await page.getByLabel('Asunto').fill('Solicitud creada desde el móvil');
