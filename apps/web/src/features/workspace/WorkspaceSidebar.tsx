@@ -37,9 +37,13 @@ export function WorkspaceSidebar({
 function SidebarBrand() {
   return (
     <a className="brand" href={import.meta.env.BASE_URL} aria-label="Secure Service Desk">
-      <span className="brand__mark">
-        <ShieldIcon aria-hidden="true" />
-      </span>
+      {import.meta.env.MODE === 'pages' ? (
+        <img className="brand__mark" src={`${import.meta.env.BASE_URL}shield.svg`} alt="" />
+      ) : (
+        <span className="brand__mark">
+          <ShieldIcon aria-hidden="true" />
+        </span>
+      )}
       <span>
         <strong>Secure</strong>
         <small>Service Desk</small>
