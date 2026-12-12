@@ -30,7 +30,13 @@ try {
 
   const response = await page.goto(origin + base);
   assert.equal(response.status(), 200);
-  await page.getByText('Demo · datos ficticios · cambios temporales').waitFor();
+  const login = page.getByRole('heading', { name: 'Iniciar sesión en la demo' });
+  const enter = page.getByRole('button', { name: 'Entrar como soporte' });
+  const subject = 'Solicitud creada desde el móvil';
+  await login.waitFor();
+  assert.equal(await page.locator('input[type="password"]').count(), 0);
+  await enter.click();
+  await page.getByText('Demo · datos ficticios · guardado local si está disponible').waitFor();
   await page.getByText('Acceso al portal de soporte', { exact: true }).waitFor();
   assert.equal(await page.getByRole('button', { name: 'MCP Console' }).count(), 0);
 
@@ -48,10 +54,43 @@ try {
   await page.getByText('v1', { exact: true }).waitFor();
 
   await page.reload();
+  await login.waitFor();
+  await enter.click();
+  await page.getByText(subject, { exact: true }).click();
+  await page.getByRole('heading', { name: subject }).waitFor();
+  await page.getByText('v1', { exact: true }).waitFor();
+  await page.getByRole('listitem').filter({ hasText: 'Comentario de demostración' }).waitFor();
+
+  // Returning to the login screen must not erase the saved changes.
+  await page.getByRole('button', { name: 'Cerrar', exact: true }).click();
+  await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await login.waitFor();
+  await page.getByRole('button', { name: 'Restablecer demo' }).click();
+  await page.getByRole('button', { name: 'Cancelar' }).click();
+  await enter.click();
+  await page.getByText(subject, { exact: true }).waitFor();
+
+  await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await page.evaluate(() => localStorage.setItem('unrelated-app', 'keep'));
+  await page.getByRole('button', { name: 'Restablecer demo' }).click();
+  await page.getByRole('button', { name: 'Confirmar restablecimiento' }).click();
+  await page.getByText('Demo restablecida.').waitFor();
+  await page.reload();
+  await enter.click();
   await page.getByText('Acceso al portal de soporte', { exact: true }).waitFor();
-  assert.equal(await page.getByText('Solicitud creada desde el móvil', { exact: true }).count(), 0);
+  assert.equal(await page.getByText(subject, { exact: true }).count(), 0);
+  assert.equal(await page.evaluate(() => localStorage.getItem('unrelated-app')), 'keep');
+
+  await page.evaluate(() =>
+    localStorage.setItem('secure-service-desk:pages-demo:v1', '{malformed'),
+  );
+  await page.reload();
+  await enter.click();
+  await page.getByText('Acceso al portal de soporte', { exact: true }).waitFor();
   assert.deepEqual(blocked, []);
-  console.log('PASS Pages subpath, mobile workflow, reset, and zero API/external requests');
+  console.log(
+    'PASS simulated login, reload persistence, reset, invalid-data fallback, and zero API/external requests',
+  );
 } finally {
   await browser.close();
 }

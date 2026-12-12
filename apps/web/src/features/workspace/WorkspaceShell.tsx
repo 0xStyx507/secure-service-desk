@@ -72,7 +72,7 @@ function Topbar(props: WorkspaceShellProps) {
           <p className="eyebrow">SERVICE OPERATIONS</p>
           <h1>{title}</h1>
           {import.meta.env.MODE === 'pages' && (
-            <p className="eyebrow">Demo · datos ficticios · cambios temporales</p>
+            <p className="eyebrow">Demo · datos ficticios · guardado local si está disponible</p>
           )}
         </div>
         <div className="topbar__actions">

@@ -110,11 +110,17 @@ Usa un stack local y cuentas ficticias `USER` y `SUPPORT` o `ADMIN`.
 
 ## Demo pública de portafolio (GitHub Pages)
 
-El build `pnpm --dir apps/web build:pages` reutiliza el tablero con un rol
-simulado de soporte. Permite crear tickets, agregar comentarios y cambiar el
-estado con datos ficticios. Todo vive en la memoria de la página y se reinicia
-al recargar. No solicita credenciales, no llama a la API ni demuestra los
-controles reales de autenticación, MFA o autorización.
+El build `pnpm --dir apps/web build:pages` abre una pantalla de inicio de sesión
+simulado con una cuenta ficticia de soporte. No solicita contraseñas, no llama
+a la API y no demuestra autenticación, MFA ni autorización reales. La sesión
+simulada solo vive en memoria: al recargar se vuelve a mostrar el acceso.
+
+La demo conserva tickets, comentarios, estados y la notificación leída en
+`localStorage` con su propia clave. Los datos no se envían al servidor ni se
+comparten entre navegadores; no introduzcas datos reales. Si el almacenamiento
+está bloqueado o los datos no son válidos, la demo puede funcionar en memoria.
+Cerrar sesión no borra los cambios. **Restablecer demo**, en la pantalla de
+acceso, borra únicamente los datos locales de esta demo tras confirmar.
 
 Para verificar localmente, ejecuta el build y después
 `pnpm --dir apps/web exec vite preview --configLoader runner --mode pages --host 127.0.0.1`.

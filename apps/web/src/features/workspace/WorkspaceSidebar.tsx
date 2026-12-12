@@ -127,10 +127,7 @@ function SidebarUser({
         <strong>{user.email}</strong>
         <span>{roleLabel[role]}</span>
       </div>
-      <button
-        onClick={() => void onLogout()}
-        aria-label={import.meta.env.MODE === 'pages' ? 'Reiniciar demo' : 'Cerrar sesión'}
-      >
+      <button onClick={() => void onLogout()} aria-label="Cerrar sesión">
         <LogoutIcon />
       </button>
     </div>
