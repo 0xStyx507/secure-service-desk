@@ -1,4 +1,4 @@
-FROM node:22-alpine3.25@sha256:9b3daf9d7e9859e656fbee474011092d9235b866b0f845f6da7134b799d05518 AS node-base
+FROM node:26-alpine3.25@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS node-base
 
 FROM node-base AS build
 
